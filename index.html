@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="fr" class="w-full h-full overflow-hidden select-none">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Neo Tennis - Retro Arcade Match</title>
+    <!-- Chargement de Tailwind CSS v4 -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #020617;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      .neon-text-blue {
+        text-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+      }
+      .neon-text-pink {
+        text-shadow: 0 0 10px rgba(244, 114, 182, 0.6);
+      }
+    </style>
+  </head>
+  <body class="flex items-center justify-center w-full h-full">
+
+    <!-- Lampe d'ambiance d'arrière-plan -->
+    <div class="absolute top-0 left-0 w-96 h-96 bg-cyan-500/5 rounded-full blur-[100px] pointer-events-none"></div>
+    <div class="absolute bottom-0 right-0 w-96 h-96 bg-pink-500/5 rounded-full blur-[100px] pointer-events-none"></div>
+
+    <!-- Cadre Smartphone (Dimensions exactes du thème Sophisticated Dark) -->
+    <div class="relative w-[400px] h-[720px] bg-black rounded-[50px] border-[8px] border-slate-800 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] flex flex-col items-center overflow-hidden">
+      
+      <!-- Bordure lumineuse décorative blanche à faible opacité -->
+      <div class="absolute top-0 w-full h-full pointer-events-none z-50 rounded-[42px] border-[2px] border-white/5"></div>
+      
+      <!-- Notch (Encoche supérieure) -->
+      <div class="absolute top-2 w-32 h-6 bg-slate-800 rounded-full z-50"></div>
+
+      <!-- ÉCRAN DE DÉMARRAGE -->
+      <div id="start-screen" class="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-6 text-white z-30 transition-all duration-300">
+        <h1 class="text-5xl font-black italic tracking-tighter text-white mb-1">NEO TENNIS</h1>
+        <p class="text-slate-500 text-xs tracking-widest uppercase font-mono mb-8">FORMAT MOBILE PORTRAIT</p>
+        
+        <div class="w-full max-w-[280px] bg-slate-900/40 border border-slate-800/60 rounded-2xl p-4 mb-8 text-center space-y-3">
+          <div class="flex justify-center gap-2 text-yellow-500 items-center">
+            <span class="text-xs uppercase tracking-widest font-mono text-cyan-400 font-bold">🎯 POWER-UPS DYNAMIQUES</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-normal">
+            Touchez les bonus au centre avec la balle : <br>
+            <strong class="text-emerald-400">[G] Raquette x1.5</strong> • 
+            <strong class="text-cyan-400">[B] Bouclier</strong> • 
+            <strong class="text-rose-500">[M] Multi-Balles</strong> !
+          </p>
+        </div>
+
+        <button id="start-btn" class="w-full max-w-[280px] py-4 bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-black font-extrabold rounded-full text-lg shadow-[0_0_25px_rgba(34,211,238,0.5)] transition-all uppercase tracking-widest cursor-pointer">
+          Commencer
+        </button>
+      </div>
+
+      <!-- ÉCRAN DE FIN (REJOUER) -->
+      <div id="end-screen" class="absolute inset-0 bg-black/95 hidden flex flex-col items-center justify-center p-6 text-white z-30 transition-all duration-300">
+        <h2 id="win-text" class="text-4xl font-black italic tracking-tighter mb-2">VICTOIRE !</h2>
+        <p class="text-slate-500 text-xs tracking-widest uppercase font-mono mb-8" id="end-rank">Rang honorifique</p>
+        
+        <!-- Stats de la partie -->
+        <div class="w-full max-w-[280px] bg-slate-900/40 border border-slate-800/60 rounded-3xl p-5 mb-8 text-center space-y-4">
+          <div>
+            <span class="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Score Final</span>
+            <div class="flex items-center justify-center gap-5 mt-1">
+              <div class="flex flex-col">
+                <span id="end-score-player" class="text-3xl font-black text-cyan-400 font-mono">0</span>
+                <span class="text-[9px] text-slate-500 uppercase tracking-wider">Joueur</span>
+              </div>
+              <span class="text-xl text-slate-700 font-bold">:</span>
+              <div class="flex flex-col">
+                <span id="end-score-cpu" class="text-3xl font-black text-pink-500 font-mono">0</span>
+                <span class="text-[9px] text-slate-500 uppercase tracking-wider">IA</span>
+              </div>
+            </div>
+          </div>
+          <div class="border-t border-slate-800/60 pt-3 text-left font-mono text-[11px] text-slate-400 space-y-1">
+            <div class="flex justify-between">
+              <span>Combo Max atteint :</span>
+              <span id="end-combo" class="font-bold text-white">0</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="restart-btn" class="w-full max-w-[280px] py-4 bg-pink-500 hover:bg-pink-400 active:scale-95 text-black font-extrabold rounded-full text-lg shadow-[0_0_25px_rgba(244,114,182,0.5)] transition-all uppercase tracking-widest cursor-pointer">
+          Rejouer
+        </button>
+      </div>
+
+      <!-- HUD DU MATCH FLOTTANT -->
+      <div class="absolute top-12 left-0 w-full flex justify-between px-10 z-20 pointer-events-none">
+        <div class="text-center">
+          <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 font-mono">IA</p>
+          <p id="cpu-score" class="text-3xl font-black text-pink-500 font-mono">0</p>
+        </div>
+        <div class="text-center flex items-center">
+          <!-- Toggle Sonorité -->
+          <button id="toggle-sound" class="pointer-events-auto p-1.5 bg-slate-900/80 border border-slate-800 rounded-full text-cyan-400 cursor-pointer text-xs">
+            🔊
+          </button>
+        </div>
+        <div class="text-center">
+          <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 font-mono">Joueur</p>
+          <p id="player-score" class="text-3xl font-black text-cyan-400 font-mono">0</p>
+        </div>
+      </div>
+
+      <!-- CANVAS PHYSIQUE DU JEU -->
+      <canvas id="gameCanvas" width="400" height="720" class="bg-[#090d16] flex-1 w-full h-full cursor-none"></canvas>
+
+      <!-- PANNEAU DES STATISTIQUES & TIMERS DE BONUS -->
+      <div class="absolute bottom-12 left-6 flex flex-col gap-1 z-20 pointer-events-none">
+        <div class="flex items-baseline gap-2">
+          <span class="text-[10px] uppercase text-slate-500 tracking-wider font-mono">Vitesse</span>
+          <span id="speed-mult" class="text-xs font-mono text-white font-bold">100%</span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-[10px] uppercase text-slate-500 tracking-wider font-mono">Échanges</span>
+          <span id="hit-count" class="text-xs font-mono text-white font-bold">0</span>
+        </div>
+        <!-- Conteneur d'affichage dynamique des bonus actifs -->
+        <div id="bonus-timers-container" class="space-y-1.5 mt-1.5 flex flex-col"></div>
+      </div>
+
+      <!-- Indicateur de geste tactile au bas de l'appareil -->
+      <div class="absolute bottom-2 inset-x-0 flex justify-center pointer-events-none z-50">
+        <div class="w-24 h-1 bg-slate-800 rounded-full opacity-60"></div>
+      </div>
+
+    </div>
+
+    <!-- LOGIQUE JAVASCRIPT TECHNIQUE UNIQUE -->
+    <script>
+      // AUDIO SYNTHÉTISATION 8-BIT
+      class RetroAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        init() {
+          if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+        playBounce() {
+          if (!this.enabled) return; this.init();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(580, this.ctx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(); osc.stop(this.ctx.currentTime + 0.12);
+        }
+        playWall() {
+          if (!this.enabled) return; this.init();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+          gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(); osc.stop(this.ctx.currentTime + 0.08);
+        }
+        playGrab() {
+          if (!this.enabled) return; this.init();
+          const now = this.ctx.currentTime;
+          [523, 659, 784, 1046].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.className = 'square';
+            osc.frequency.setValueAtTime(f, now + i * 0.06);
+            gain.gain.setValueAtTime(0.05, now + i * 0.06);
+            gain.gain.linearRampToValueAtTime(0.001, now + i * 0.06 + 0.12);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.15);
+          });
+        }
+        playScore() {
+          if (!this.enabled) return; this.init();
+          const now = this.ctx.currentTime;
+          [440, 554, 659, 880].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.frequency.setValueAtTime(f, now + i * 0.08);
+            gain.gain.setValueAtTime(0.06, now + i * 0.08);
+            gain.gain.linearRampToValueAtTime(0.001, now + i * 0.08 + 0.2);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.2);
+          });
+        }
+        playDefeat() {
+          if (!this.enabled) return; this.init();
+          const now = this.ctx.currentTime;
+          [290, 240, 190, 150].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.frequency.setValueAtTime(f, now + i * 0.08);
+            gain.gain.setValueAtTime(0.06, now + i * 0.08);
+            gain.gain.linearRampToValueAtTime(0.001, now + i * 0.08 + 0.2);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.2);
+          });
+        }
+      }
+
+      const audio = new RetroAudio();
+
+      // VARIABLE DE CONFIGURATION DU JEU
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const startScreen = document.getElementById('start-screen');
+      const endScreen = document.getElementById('end-screen');
+      const startBtn = document.getElementById('start-btn');
+      const restartBtn = document.getElementById('restart-btn');
+      const toggleSoundBtn = document.getElementById('toggle-sound');
+      
+      const cpuScoreDisp = document.getElementById('cpu-score');
+      const playerScoreDisp = document.getElementById('player-score');
+      const speedDisp = document.getElementById('speed-mult');
+      const hitDisp = document.getElementById('hit-count');
+      const bonusTimersContainer = document.getElementById('bonus-timers-container');
+      const winText = document.getElementById('win-text');
+      const endRank = document.getElementById('end-rank');
+      const endScorePlayer = document.getElementById('end-score-player');
+      const endScoreCpu = document.getElementById('end-score-cpu');
+      const endCombo = document.getElementById('end-combo');
+
+      let gameActive = false;
+      let pScore = 0;
+      let cScore = 0;
+      let comboHits = 0;
+      let maxComboGame = 0;
+      let currentSpeedMult = 1.0;
+
+      // PHYSIQUE DE LA BALLE ET DES RAQUETTES
+      let balls = []; // Plusieurs balles possibles sous Multi-Balles
+      const baseSpeed = 5.0;
+
+      const player = { x: 160, y: 680, width: 80, targetWidth: 80, height: 12 };
+      const cpu = { x: 160, y: 35, width: 80, height: 12, targetX: 160 };
+
+      // BONUS (POWER-UP SPECS)
+      let spawnedPowerUp = null; // { type, x, y, radius, color, label, spawnTime }
+      let nextSpawnTime = Date.now() + 8000;
+      let activeEffects = {
+        giantUntil: 0,
+        shieldUntil: 0
+      };
+
+      // Particules d'explosion
+      let particles = [];
+
+      // TRAINER POUR LA BALLE
+      let trails = {}; // ballId -> array of {x, y}
+
+      // ACTIONS DU CONTROLE TACTILE
+      function setPaddlePosition(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const relativeX = clientX - rect.left;
+        const logicalX = (relativeX / rect.width) * 400; // Largeur logique du canvas
+        player.x = logicalX - player.width / 2;
+        // Clamp
+        if (player.x < 0) player.x = 0;
+        if (player.x > 400 - player.width) player.x = 400 - player.width;
+      }
+
+      canvas.addEventListener('mousemove', (e) => setPaddlePosition(e.clientX));
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches && e.touches[0]) {
+          setPaddlePosition(e.touches[0].clientX);
+        }
+      }, { passive: false });
+
+      // SOUND TOGGLE ACTION
+      toggleSoundBtn.onclick = () => {
+        audio.enabled = !audio.enabled;
+        toggleSoundBtn.innerText = audio.enabled ? '🔊' : '🔇';
+      };
+
+      function createExplosion(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1 + Math.random() * 4;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color,
+            alpha: 1,
+            life: 1.0
+          });
+        }
+      }
+
+      function spawnBall(isSecondary = false, x = 200, y = 360, angleX = null) {
+        const speed = baseSpeed * currentSpeedMult;
+        const launchAngle = angleX !== null ? angleX : (Math.random() > 0.5 ? 1.5 : -1.5);
+        balls.push({
+          x,
+          y,
+          vx: launchAngle,
+          vy: isSecondary ? -speed * 0.8 : speed,
+          radius: 7,
+          isSecondary,
+          id: Math.random()
+        });
+      }
+
+      function initServe(directionY) {
+        balls = [];
+        spawnedPowerUp = null;
+        activeEffects.giantUntil = 0;
+        activeEffects.shieldUntil = 0;
+        
+        comboHits = 0;
+        currentSpeedMult = 1.0;
+        updateUI();
+
+        // Spawn de la balle principale
+        spawnBall(false, 200, 360, (Math.random() > 0.5 ? 2 : -2));
+      }
+
+      function activatePowerUp(type) {
+        audio.playGrab();
+        const now = Date.now();
+        if (type === 'GIANT') {
+          activeEffects.giantUntil = now + 6000;
+        } else if (type === 'SHIELD') {
+          activeEffects.shieldUntil = now + 6000;
+        } else if (type === 'MULTIBALL') {
+          // Créer une balle clonée
+          if (balls[0]) {
+            spawnBall(true, balls[0].x, balls[0].y, -balls[0].vx * 0.9);
+          } else {
+            spawnBall(true, 200, 360);
+          }
+        }
+        createExplosion(spawnedPowerUp.x, spawnedPowerUp.y, spawnedPowerUp.color, 20);
+        spawnedPowerUp = null;
+        nextSpawnTime = now + 10000 + Math.random() * 5000;
+      }
+
+      function updateUI() {
+        cpuScoreDisp.innerText = cScore;
+        playerScoreDisp.innerText = pScore;
+        speedDisp.innerText = Math.round(currentSpeedMult * 100) + '%';
+        hitDisp.innerText = comboHits;
+
+        // Gestion graphique des timers
+        const now = Date.now();
+        bonusTimersContainer.innerHTML = '';
+        if (activeEffects.giantUntil > now) {
+          const ratio = (activeEffects.giantUntil - now) / 6000;
+          createTimerBar('Taille x1.5', '#10B981', ratio);
+        }
+        if (activeEffects.shieldUntil > now) {
+          const ratio = (activeEffects.shieldUntil - now) / 6000;
+          createTimerBar('Bouclier', '#06B6D4', ratio);
+        }
+      }
+
+      function createTimerBar(name, color, ratio) {
+        const div = document.createElement('div');
+        div.className = "flex flex-col gap-0.5 p-1 bg-black/50 border border-slate-900 rounded w-20 text-[8px] tracking-wider";
+        div.innerHTML = `
+          <span style="color:${color}" class="font-bold uppercase">${name}</span>
+          <div class="w-full h-1 bg-slate-900 rounded-full overflow-hidden">
+            <div class="h-full" style="background-color:${color}; width:${ratio * 100}%"></div>
+          </div>
+        `;
+        bonusTimersContainer.appendChild(div);
+      }
+
+      function triggerGoal(scoringTeam) {
+        if (scoringTeam === 'player') {
+          pScore++;
+          audio.playScore();
+        } else {
+          cScore++;
+          audio.playDefeat();
+        }
+        updateUI();
+
+        if (pScore >= 10 || cScore >= 10) {
+          endGame(pScore >= 10);
+        } else {
+          initServe(scoringTeam === 'player' ? -1 : 1);
+        }
+      }
+
+      function endGame(playerWon) {
+        gameActive = false;
+        endScreen.classList.remove('hidden');
+        winText.innerText = playerWon ? 'VICTOIRE !' : 'DÉFAITE...';
+        winText.className = playerWon ? 'text-4xl font-black italic tracking-tighter text-cyan-400 mb-2 drop-shadow-[0_0_12px_rgba(34,211,238,0.4)]' : 'text-4xl font-black italic tracking-tighter text-pink-500 mb-2 drop-shadow-[0_0_12px_rgba(244,114,182,0.4)]';
+        
+        // Rang honoraire
+        let rank = "Raquette passoire 💤";
+        if (playerWon) {
+          if (maxComboGame >= 15) rank = "Dieu unique du Néon 👑";
+          else if (maxComboGame >= 10) rank = "Réflexes de Divinité ⚡";
+          else rank = "Vainqueur du jour 🎮";
+        } else {
+          if (maxComboGame >= 8) rank = "Guerrier Honorable 🦾";
+        }
+        endRank.innerText = rank;
+        endScorePlayer.innerText = pScore;
+        endScoreCpu.innerText = cScore;
+        endCombo.innerText = maxComboGame + " échanges";
+      }
+
+      // LANCEMENT DU MATCH
+      startBtn.onclick = () => {
+        startScreen.classList.add('hidden');
+        pScore = 0;
+        cScore = 0;
+        maxComboGame = 0;
+        gameActive = true;
+        initServe(1);
+        requestAnimationFrame(update);
+      };
+
+      restartBtn.onclick = () => {
+        endScreen.classList.add('hidden');
+        pScore = 0;
+        cScore = 0;
+        maxComboGame = 0;
+        gameActive = true;
+        initServe(1);
+      };
+
+      // BOUCLE D'ANIMATION DE PHYSIQUE
+      function update() {
+        if (!gameActive) return;
+
+        const now = Date.now();
+
+        // 1. GESTION DES BONUS AU SOL (SPAWNER)
+        if (!spawnedPowerUp && now > nextSpawnTime) {
+          const types = ['GIANT', 'SHIELD', 'MULTIBALL'];
+          const type = types[Math.floor(Math.random() * types.length)];
+          const colors = { GIANT: '#10B981', SHIELD: '#06B6D4', MULTIBALL: '#EF4444' };
+          const labels = { GIANT: 'G', SHIELD: 'B', MULTIBALL: 'M' };
+          
+          spawnedPowerUp = {
+            type,
+            x: 60 + Math.random() * 280,
+            y: 200 + Math.random() * 320,
+            radius: 18,
+            color: colors[type],
+            label: labels[type],
+            spawnTime: now
+          };
+        }
+
+        // Expiration du bonus après 7 secondes s'il n'est pas récupéré
+        if (spawnedPowerUp && now > spawnedPowerUp.spawnTime + 7000) {
+          spawnedPowerUp = null;
+          nextSpawnTime = now + 10000 + Math.random() * 5000;
+        }
+
+        // 2. ADAPTATION DU FORMAT DE LA RAQUETTE (Power Up Raquette Géante)
+        const isGiant = activeEffects.giantUntil > now;
+        player.targetWidth = isGiant ? 120 : 80;
+        player.width += (player.targetWidth - player.width) * 0.15;
+
+        // 3. MOUVEMENT DE L'I.A. (INTELLIGENCE ADAPTATIVE)
+        // Cibler la balle arrivant vers l'ordinateur
+        let targetBall = balls[0];
+        balls.forEach(b => {
+          if (b.vy < 0 && (!targetBall || b.y < targetBall.y)) {
+            targetBall = b;
+          }
+        });
+
+        if (targetBall) {
+          const cpuSpeed = (3.5 + currentSpeedMult * 0.9);
+          const cpuCenter = cpu.x + cpu.width / 2;
+          if (cpuCenter < targetBall.x - 5) cpu.x += cpuSpeed;
+          else if (cpuCenter > targetBall.x + 5) cpu.x -= cpuSpeed;
+          // Clamp AI
+          if (cpu.x < 0) cpu.x = 0;
+          if (cpu.x > 400 - cpu.width) cpu.x = 400 - cpu.width;
+        }
+
+        // 4. BOUCLE PHYSIQUE SUR TOUTES LES BALLES
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const b = balls[i];
+          b.x += b.vx;
+          b.y += b.vy;
+
+          // Ajouter les coordonnées au traceur (trails) de balle
+          if (!trails[b.id]) trails[b.id] = [];
+          trails[b.id].push({ x: b.x, y: b.y });
+          if (trails[b.id].length > 7) trails[b.id].shift();
+
+          // Colision murs latéraux
+          if (b.x - b.radius < 0) {
+            b.x = b.radius; b.vx = -b.vx; audio.playWall();
+            createExplosion(b.x, b.y, '#22D3EE', 5);
+          } else if (b.x + b.radius > 400) {
+            b.x = 400 - b.radius; b.vx = -b.vx; audio.playWall();
+            createExplosion(b.x, b.y, '#22D3EE', 5);
+          }
+
+          // Collision avec les Bonus [G, B, M]
+          if (spawnedPowerUp) {
+            const dx = b.x - spawnedPowerUp.x;
+            const dy = b.y - spawnedPowerUp.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < b.radius + spawnedPowerUp.radius) {
+              activatePowerUp(spawnedPowerUp.type);
+            }
+          }
+
+          // Collision avec l'intelligence artificielle (Paddle Haut)
+          if (b.vy < 0 && b.y - b.radius <= cpu.y + cpu.height && b.y + b.radius >= cpu.y) {
+            if (b.x >= cpu.x && b.x <= cpu.x + cpu.width) {
+              b.y = cpu.y + cpu.height + b.radius;
+              b.vy = -b.vy;
+              
+              // Angle de déviation
+              const hitPoint = (b.x - (cpu.x + cpu.width/2)) / (cpu.width/2);
+              b.vx = hitPoint * 4.5;
+              
+              // Augmentation progressive de la vitesse
+              comboHits += 1;
+              if (comboHits > maxComboGame) maxComboGame = comboHits;
+              currentSpeedMult = Math.pow(1.08, comboHits);
+
+              b.vx *= currentSpeedMult * 0.9;
+              b.vy *= 1.08;
+              
+              audio.playBounce();
+              createExplosion(b.x, cpu.y + cpu.height, '#F472B6', 10);
+            }
+          }
+
+          // Collision raquette joueur (Paddle Bas)
+          if (b.vy > 0 && b.y + b.radius >= player.y && b.y - b.radius <= player.y + player.height) {
+            if (b.x >= player.x && b.x <= player.x + player.width) {
+              b.y = player.y - b.radius;
+              b.vy = -b.vy;
+
+              // Déviation d'angle
+              const hitPoint = (b.x - (player.x + player.width/2)) / (player.width/2);
+              b.vx = hitPoint * 4.5;
+
+              // Vitesse +8%
+              comboHits += 1;
+              if (comboHits > maxComboGame) maxComboGame = comboHits;
+              currentSpeedMult = Math.pow(1.08, comboHits);
+
+              b.vx *= currentSpeedMult * 0.9;
+              b.vy *= 1.08;
+
+              audio.playBounce();
+              createExplosion(b.x, player.y, '#22D3EE', 10);
+            }
+          }
+
+          // Collision Bouclier (Bonus Bleu Actif)
+          const isShield = activeEffects.shieldUntil > now;
+          if (isShield && b.vy > 0 && b.y + b.radius >= 705) {
+            b.y = 700;
+            b.vy = -b.vy;
+            activeEffects.shieldUntil = 0; // Se consomme instantanément après un sauvetage !
+            createExplosion(b.x, 705, '#06B6D4', 20);
+          }
+
+          // Sortie de l'écran (Point perdu ou sauvé par multibille)
+          if (b.y - b.radius > 720) {
+            // Sortie en bas
+            if (balls.length > 1) {
+              // Nettoyer cette balle secondaire sans perdre le point global !
+              balls.splice(i, 1);
+              delete trails[b.id];
+            } else {
+              triggerGoal('cpu');
+              break;
+            }
+          } else if (b.y + b.radius < 0) {
+            // Sortie en haut
+            if (balls.length > 1) {
+              balls.splice(i, 1);
+              delete trails[b.id];
+            } else {
+              triggerGoal('player');
+              break;
+            }
+          }
+        }
+
+        // 5. MISE À JOUR PARTICULES
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.96; p.vy *= 0.96;
+          p.alpha -= 0.025;
+          if (p.alpha <= 0) particles.splice(i, 1);
+        }
+
+        updateUI();
+        draw();
+        requestAnimationFrame(update);
+      }
+
+      // ACTIONS DE DESSIN SUR CANVAS
+      function draw() {
+        ctx.clearRect(0, 0, 400, 720);
+
+        // Dessiner ligne médiane
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 360);
+        ctx.lineTo(400, 360);
+        ctx.stroke();
+
+        const now = Date.now();
+
+        // 1. Dessiner le bouclier bleu s'il est actif
+        if (activeEffects.shieldUntil > now) {
+          ctx.save();
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = '#06B6D4';
+          ctx.strokeStyle = '#06B6D4';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(0, 710);
+          ctx.lineTo(400, 710);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 2. Dessiner le bonus flottant au sol
+        if (spawnedPowerUp) {
+          const pulse = Math.abs(Math.sin(now / 150)) * 4;
+          ctx.save();
+          ctx.shadowBlur = 15 + pulse;
+          ctx.shadowColor = spawnedPowerUp.color;
+          ctx.strokeStyle = spawnedPowerUp.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(spawnedPowerUp.x, spawnedPowerUp.y, spawnedPowerUp.radius + pulse/2, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Fond badge
+          ctx.fillStyle = 'rgba(0,0,0,0.73)';
+          ctx.beginPath();
+          ctx.arc(spawnedPowerUp.x, spawnedPowerUp.y, spawnedPowerUp.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Lettre
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 14px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(spawnedPowerUp.label, spawnedPowerUp.x, spawnedPowerUp.y);
+          ctx.restore();
+        }
+
+        // 3. Dessiner la raquette du joueur (Cyan)
+        ctx.save();
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#22D3EE';
+        ctx.fillStyle = '#22D3EE';
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+        ctx.restore();
+
+        // 4. Dessiner la raquette de l'I.A. (Rose)
+        ctx.save();
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#F472B6';
+        ctx.fillStyle = '#F472B6';
+        ctx.fillRect(cpu.x, cpu.y, cpu.width, cpu.height);
+        ctx.restore();
+
+        // 5. Dessiner les balles + Trails (trainées blanches ou rouges)
+        balls.forEach(b => {
+          const bTrail = trails[b.id] || [];
+          bTrail.forEach((pos, idx) => {
+            const ratio = (idx + 1) / bTrail.length;
+            ctx.fillStyle = b.isSecondary ? `rgba(239, 68, 68, ${ratio * 0.15})` : `rgba(255, 255, 255, ${ratio * 0.18})`;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, b.radius * (0.6 + ratio * 0.4), 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.save();
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = b.isSecondary ? '#EF4444' : '#FFFFFF';
+          ctx.fillStyle = b.isSecondary ? '#F87171' : '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // 6. Dessiner les particules
+        particles.forEach(p => {
+          ctx.save();
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.alpha;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+    </script>
+  </body>
+</html>
